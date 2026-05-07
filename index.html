@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevToolbox - 开发者工具箱</title>
+<style>
+:root {
+  --bg: #f5f5f5;
+  --card-bg: #fff;
+  --text: #1a1a1a;
+  --text-secondary: #666;
+  --border: #e0e0e0;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --tag-bg: #eef2ff;
+  --tag-text: #4338ca;
+  --input-bg: #fafafa;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  --radius: 8px;
+}
+[data-theme="dark"] {
+  --bg: #1a1a2e;
+  --card-bg: #16213e;
+  --text: #e0e0e0;
+  --text-secondary: #a0a0a0;
+  --border: #2a2a4a;
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --tag-bg: #1e1b4b;
+  --tag-text: #a5b4fc;
+  --input-bg: #0f0f23;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  transition: background .3s, color .3s;
+}
+
+/* Header */
+.header {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+  position: sticky; top: 0; z-index: 10;
+}
+.logo { font-size: 20px; font-weight: 700; color: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.theme-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--card-bg); cursor: pointer; font-size: 18px;
+  display: flex; align-items: center; justify-content: center; transition: .2s;
+}
+.theme-btn:hover { border-color: var(--accent); }
+.github-link { color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: .2s; }
+.github-link:hover { color: var(--accent); }
+
+/* Layout */
+.container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+.hero { text-align: center; margin-bottom: 32px; }
+.hero h1 { font-size: 28px; margin-bottom: 8px; }
+.hero p { color: var(--text-secondary); font-size: 15px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 24px; flex-wrap: wrap; background: var(--card-bg); border-radius: var(--radius); padding: 4px; box-shadow: var(--shadow); }
+.tab {
+  flex: 1; min-width: 80px; padding: 10px 16px; border: none; background: transparent;
+  cursor: pointer; font-size: 14px; color: var(--text-secondary); border-radius: 6px;
+  transition: .2s; white-space: nowrap;
+}
+.tab:hover { color: var(--text); background: var(--bg); }
+.tab.active { background: var(--accent); color: #fff; }
+
+/* Tool Panel */
+.tool-panel { display: none; }
+.tool-panel.active { display: block; }
+
+.card {
+  background: var(--card-bg); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+.card-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+
+textarea, input[type="text"] {
+  width: 100%; padding: 12px; border: 1px solid var(--border);
+  border-radius: 6px; font-size: 14px; font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  background: var(--input-bg); color: var(--text); resize: vertical; transition: .2s;
+}
+textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+textarea { min-height: 180px; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn {
+  padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;
+  font-size: 14px; font-weight: 500; transition: .2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+.result-area { margin-top: 12px; }
+.result-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 20px;
+  font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 100;
+}
+.toast.show { opacity: 1; }
+
+.badge {
+  display: inline-block; padding: 2px 8px; background: var(--tag-bg);
+  color: var(--tag-text); border-radius: 4px; font-size: 11px; font-weight: 600;
+}
+.info-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.info-item { font-size: 13px; color: var(--text-secondary); }
+.info-item span { color: var(--text); font-weight: 500; }
+
+/* Footer */
+.footer { text-align: center; padding: 24px; color: var(--text-secondary); font-size: 13px; }
+.footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body data-theme="light">
+
+<header class="header">
+  <div class="logo">🛠 DevToolbox</div>
+  <div class="header-right">
+    <a class="github-link" href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+    <button class="theme-btn" onclick="toggleTheme()" title="切换主题" aria-label="切换主题">🌓</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="hero">
+    <h1>开发者工具箱</h1>
+    <p>一组轻量、高效的在线开发工具，所有数据均在浏览器本地处理</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tool="json">JSON 格式化</button>
+    <button class="tab" data-tool="base64">Base64</button>
+    <button class="tab" data-tool="timestamp">时间戳转换</button>
+    <button class="tab" data-tool="url">URL 编解码</button>
+    <button class="tab" data-tool="uuid">UUID 生成</button>
+  </div>
+
+  <!-- JSON Tool -->
+  <div class="tool-panel active" id="panel-json">
+    <div class="card">
+      <div class="card-title">JSON 格式化 / 校验</div>
+      <textarea id="json-input" placeholder='粘贴 JSON 字符串，例如：{"name":"DevToolbox","version":"1.0"}'></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="formatJSON()">格式化</button>
+        <button class="btn btn-outline" onclick="compressJSON()">压缩</button>
+        <button class="btn btn-outline" onclick="validateJSON()">校验</button>
+        <button class="btn btn-outline" onclick="clearText('json-input','json-output','json-status')">清空</button>
+      </div>
+      <div class="result-area">
+        <div class="result-label" id="json-status"></div>
+        <textarea id="json-output" placeholder="处理结果将显示在这里..." readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Base64 Tool -->
+  <div class="tool-panel" id="panel-base64">
+    <div class="card">
+      <div class="card-title">Base64 编解码</div>
+      <textarea id="b64-input" placeholder="输入要编码或解码的文本..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="base64Encode()">编码 (Encode)</button>
+        <button class="btn btn-outline" onclick="base64Decode()">解码 (Decode)</button>
+        <button class="btn btn-outline" onclick="clearText('b64-input','b64-output','b64-status')">清空</button>
+      </div>
+      <div class="result-area">
+        <div class="result-label" id="b64-status"></div>
+        <textarea id="b64-output" placeholder="处理结果将显示在这里..." readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timestamp Tool -->
+  <div class="tool-panel" id="panel-timestamp">
+    <div class="card">
+      <div class="card-title">当前时间戳</div>
+      <div class="info-row">
+        <div class="info-item">秒级 (10位)：<span id="ts-seconds">-</span> <button class="btn btn-sm btn-outline" onclick="copyText('ts-seconds')">复制</button></div>
+        <div class="info-item">毫秒级 (13位)：<span id="ts-millis">-</span> <button class="btn btn-sm btn-outline" onclick="copyText('ts-millis')">复制</button></div>
+        <div class="info-item">ISO 格式：<span id="ts-iso">-</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">时间戳 → 日期</div>
+      <input type="text" id="ts-input" placeholder="输入时间戳，支持秒(10位)和毫秒(13位)">
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="timestampToDate()">转换</button>
+        <button class="btn btn-outline" onclick="document.getElementById('ts-input').value=Date.now();timestampToDate()">使用当前时间</button>
+      </div>
+      <div class="result-area">
+        <div class="result-label" id="ts-status"></div>
+        <div class="info-row" id="ts-result" style="display:none;">
+          <div class="info-item">本地时间：<span id="ts-local">-</span></div>
+          <div class="info-item">UTC 时间：<span id="ts-utc">-</span></div>
+          <div class="info-item">星期：<span id="ts-day">-</span></div>
+          <div class="info-item">ISO 8601：<span id="ts-iso2">-</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- URL Tool -->
+  <div class="tool-panel" id="panel-url">
+    <div class="card">
+      <div class="card-title">URL 编解码</div>
+      <textarea id="url-input" placeholder="输入要编码或解码的 URL 或字符串..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="urlEncode()">编码 (Encode)</button>
+        <button class="btn btn-outline" onclick="urlDecode()">解码 (Decode)</button>
+        <button class="btn btn-outline" onclick="urlEncodeAll()">完整编码 (含特殊字符)</button>
+        <button class="btn btn-outline" onclick="clearText('url-input','url-output','url-status')">清空</button>
+      </div>
+      <div class="result-area">
+        <div class="result-label" id="url-status"></div>
+        <textarea id="url-output" placeholder="处理结果将显示在这里..." readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- UUID Tool -->
+  <div class="tool-panel" id="panel-uuid">
+    <div class="card">
+      <div class="card-title">UUID 生成器</div>
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button class="btn btn-primary" onclick="generateUUID('v4')">生成 UUID v4 (随机)</button>
+        <button class="btn btn-outline" onclick="generateUUID('v4',5)">批量生成 5 个</button>
+      </div>
+      <div class="result-area" id="uuid-result">
+        <div class="result-label">点击上方按钮生成 UUID</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <p>DevToolbox — 所有数据处理均在浏览器本地完成，不会上传到任何服务器</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Theme =====
+function toggleTheme() {
+  const el = document.documentElement;
+  const cur = el.getAttribute('data-theme');
+  el.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  localStorage.setItem('devtoolbox-theme', cur === 'dark' ? 'light' : 'dark');
+}
+(function() {
+  const saved = localStorage.getItem('devtoolbox-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
+})();
+
+// ===== Tabs =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tool-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tool).classList.add('active');
+  });
+});
+
+// ===== Toast =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== Copy =====
+function copyText(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent).then(() => showToast('已复制到剪贴板'));
+}
+
+function copyTextarea(id) {
+  const el = document.getElementById(id);
+  el.select(); document.execCommand('copy'); showToast('已复制到剪贴板');
+}
+
+function clearText(inputId, outputId, statusId) {
+  document.getElementById(inputId).value = '';
+  document.getElementById(outputId).value = '';
+  if (statusId) document.getElementById(statusId).textContent = '';
+}
+
+// ===== JSON =====
+function formatJSON() {
+  const input = document.getElementById('json-input').value.trim();
+  const status = document.getElementById('json-status');
+  const output = document.getElementById('json-output');
+  if (!input) { status.textContent = '请输入 JSON 数据'; return; }
+  try { output.value = JSON.stringify(JSON.parse(input), null, 2); status.textContent = '✅ 格式化成功'; status.style.color = '#22c55e'; }
+  catch(e) { status.textContent = '❌ JSON 格式错误：' + e.message; status.style.color = '#ef4444'; }
+}
+function compressJSON() {
+  const input = document.getElementById('json-input').value.trim();
+  const status = document.getElementById('json-status'), output = document.getElementById('json-output');
+  if (!input) { status.textContent = '请输入 JSON 数据'; return; }
+  try { output.value = JSON.stringify(JSON.parse(input)); status.textContent = '✅ 压缩成功'; status.style.color = '#22c55e'; }
+  catch(e) { status.textContent = '❌ JSON 格式错误：' + e.message; status.style.color = '#ef4444'; }
+}
+function validateJSON() {
+  const input = document.getElementById('json-input').value.trim();
+  const status = document.getElementById('json-status');
+  if (!input) { status.textContent = '请输入 JSON 数据'; return; }
+  try {
+    const obj = JSON.parse(input);
+    const type = Array.isArray(obj) ? '数组' : typeof obj;
+    status.textContent = '✅ 有效的 JSON（类型: ' + type + '，键数: ' + (typeof obj === 'object' && obj !== null ? Object.keys(obj).length : '-') + '）';
+    status.style.color = '#22c55e';
+  } catch(e) { status.textContent = '❌ 无效的 JSON：' + e.message; status.style.color = '#ef4444'; }
+}
+
+// ===== Base64 =====
+function base64Encode() {
+  const input = document.getElementById('b64-input').value;
+  const status = document.getElementById('b64-status'), output = document.getElementById('b64-output');
+  if (!input) { status.textContent = '请输入文本'; return; }
+  try { output.value = btoa(unescape(encodeURIComponent(input))); status.textContent = '✅ 编码成功'; status.style.color = '#22c55e'; }
+  catch(e) { status.textContent = '❌ 编码失败：' + e.message; status.style.color = '#ef4444'; }
+}
+function base64Decode() {
+  const input = document.getElementById('b64-input').value.trim();
+  const status = document.getElementById('b64-status'), output = document.getElementById('b64-output');
+  if (!input) { status.textContent = '请输入 Base64 字符串'; return; }
+  try { output.value = decodeURIComponent(escape(atob(input))); status.textContent = '✅ 解码成功'; status.style.color = '#22c55e'; }
+  catch(e) { status.textContent = '❌ 解码失败（请检查是否为有效的 Base64）：' + e.message; status.style.color = '#ef4444'; }
+}
+
+// ===== Timestamp =====
+function updateCurrentTS() {
+  const now = new Date();
+  document.getElementById('ts-seconds').textContent = Math.floor(now.getTime() / 1000);
+  document.getElementById('ts-millis').textContent = now.getTime();
+  document.getElementById('ts-iso').textContent = now.toISOString();
+}
+updateCurrentTS(); setInterval(updateCurrentTS, 1000);
+
+function timestampToDate() {
+  const input = document.getElementById('ts-input').value.trim();
+  const status = document.getElementById('ts-status'), result = document.getElementById('ts-result');
+  if (!input) { status.textContent = '请输入时间戳'; return; }
+  const ts = parseInt(input, 10);
+  if (isNaN(ts)) { status.textContent = '❌ 无效的时间戳'; status.style.color = '#ef4444'; result.style.display = 'none'; return; }
+  const ms = ts > 9999999999 ? ts : ts * 1000;
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) { status.textContent = '❌ 无效的时间戳'; status.style.color = '#ef4444'; result.style.display = 'none'; return; }
+  document.getElementById('ts-local').textContent = d.toLocaleString('zh-CN');
+  document.getElementById('ts-utc').textContent = d.toUTCString();
+  document.getElementById('ts-day').textContent = ['日','一','二','三','四','五','六'][d.getDay()];
+  document.getElementById('ts-iso2').textContent = d.toISOString();
+  result.style.display = 'flex';
+  status.textContent = '✅ 转换成功'; status.style.color = '#22c55e';
+}
+
+// ===== URL =====
+function urlEncode() {
+  const input = document.getElementById('url-input').value;
+  const status = document.getElementById('url-status'), output = document.getElementById('url-output');
+  if (!input) { status.textContent = '请输入文本'; return; }
+  output.value = encodeURIComponent(input); status.textContent = '✅ 编码成功'; status.style.color = '#22c55e';
+}
+function urlDecode() {
+  const input = document.getElementById('url-input').value.trim();
+  const status = document.getElementById('url-status'), output = document.getElementById('url-output');
+  if (!input) { status.textContent = '请输入 URL 编码文本'; return; }
+  try { output.value = decodeURIComponent(input); status.textContent = '✅ 解码成功'; status.style.color = '#22c55e'; }
+  catch(e) { status.textContent = '❌ 解码失败：' + e.message; status.style.color = '#ef4444'; }
+}
+function urlEncodeAll() {
+  const input = document.getElementById('url-input').value;
+  const status = document.getElementById('url-status'), output = document.getElementById('url-output');
+  if (!input) { status.textContent = '请输入文本'; return; }
+  output.value = encodeURIComponent(input).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  status.textContent = '✅ 完整编码成功'; status.style.color = '#22c55e';
+}
+
+// ===== UUID =====
+function generateUUID(version, count) {
+  count = count || 1;
+  const uuids = [];
+  for (let i = 0; i < count; i++) {
+    if (version === 'v4') {
+      uuids.push('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      }));
+    }
+  }
+  const container = document.getElementById('uuid-result');
+  container.innerHTML = '<div class="result-label">✅ 已生成 ' + count + ' 个 UUID v4</div>';
+  uuids.forEach((u, i) => {
+    container.innerHTML += '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-family:monospace;font-size:14px;background:var(--input-bg);padding:8px 12px;border-radius:6px;">' +
+      '<span style="color:var(--text-secondary);">#' + (i+1) + '</span>' +
+      '<span style="flex:1;">' + u + '</span>' +
+      '<button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText(\'' + u + '\');showToast(\'已复制 #' + (i+1) + '\')">复制</button>' +
+      '</div>';
+  });
+}
+</script>
+</body>
+</html>
